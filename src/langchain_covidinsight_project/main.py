@@ -1,90 +1,90 @@
 #!/usr/bin/env python
+import json
 import sys
 import warnings
-
-from datetime import datetime
 
 from langchain_covidinsight_project.crew import LangchainCovidinsightProject
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
 
-def run():
-    """
-    Run the crew.
-    """
-    inputs = {
-        'topic': 'AI LLMs',
-        'current_year': str(datetime.now().year)
-    }
+def _question_inputs():
+    question = input("Enter a Covid data question: ").strip()
+    if not question:
+        raise ValueError("Question cannot be empty.")
+    return {"question": question}
 
-    try:
-        LangchainCovidinsightProject().crew().kickoff(inputs=inputs)
-    except Exception as e:
-        raise Exception(f"An error occurred while running the crew: {e}")
+
+def _print_results(result):
+    labels = ["Analysis plan", "SQL proposal"]
+    for label, task_output in zip(labels, result.tasks_output):
+        print(f"\n{label}:")
+        if task_output.pydantic is not None:
+            print(task_output.pydantic.model_dump_json(indent=2))
+        else:
+            print(task_output.raw)
+    print("\nThe SQL proposal has not been validated or executed.")
+
+
+def run():
+    """Ask a question and print the plan and proposed SQL."""
+    result = LangchainCovidinsightProject().crew().kickoff(inputs=_question_inputs())
+    _print_results(result)
 
 
 def train():
-    """
-    Train the crew for a given number of iterations.
-    """
-    inputs = {
-        "topic": "AI LLMs",
-        'current_year': str(datetime.now().year)
-    }
+    """Train the crew using a question entered by the user."""
+    inputs = _question_inputs()
     try:
-        LangchainCovidinsightProject().crew().train(n_iterations=int(sys.argv[1]), filename=sys.argv[2], inputs=inputs)
+        LangchainCovidinsightProject().crew().train(
+            n_iterations=int(sys.argv[1]),
+            filename=sys.argv[2],
+            inputs=inputs,
+        )
+    except Exception as exc:
+        raise Exception(f"An error occurred while training the crew: {exc}") from exc
 
-    except Exception as e:
-        raise Exception(f"An error occurred while training the crew: {e}")
 
 def replay():
-    """
-    Replay the crew execution from a specific task.
-    """
+    """Replay the crew execution from a task ID."""
     try:
         LangchainCovidinsightProject().crew().replay(task_id=sys.argv[1])
+    except Exception as exc:
+        raise Exception(f"An error occurred while replaying the crew: {exc}") from exc
 
-    except Exception as e:
-        raise Exception(f"An error occurred while replaying the crew: {e}")
 
 def test():
-    """
-    Test the crew execution and returns the results.
-    """
-    inputs = {
-        "topic": "AI LLMs",
-        "current_year": str(datetime.now().year)
-    }
-
+    """Evaluate the crew using a question entered by the user."""
+    inputs = _question_inputs()
     try:
-        LangchainCovidinsightProject().crew().test(n_iterations=int(sys.argv[1]), eval_llm=sys.argv[2], inputs=inputs)
+        LangchainCovidinsightProject().crew().test(
+            n_iterations=int(sys.argv[1]),
+            eval_llm=sys.argv[2],
+            inputs=inputs,
+        )
+    except Exception as exc:
+        raise Exception(f"An error occurred while testing the crew: {exc}") from exc
 
-    except Exception as e:
-        raise Exception(f"An error occurred while testing the crew: {e}")
 
 def run_with_trigger():
-    """
-    Run the crew with trigger payload.
-    """
-    import json
-
+    """Run the crew with a trigger payload containing a question."""
     if len(sys.argv) < 2:
-        raise Exception("No trigger payload provided. Please provide JSON payload as argument.")
+        raise ValueError("A trigger payload is required.")
 
     try:
         trigger_payload = json.loads(sys.argv[1])
-    except json.JSONDecodeError:
-        raise Exception("Invalid JSON payload provided as argument")
+    except json.JSONDecodeError as exc:
+        raise ValueError("The trigger payload must be valid JSON.") from exc
+
+    question = str(trigger_payload.get("question", "")).strip()
+    if not question:
+        raise ValueError("The trigger payload must include a non-empty question.")
 
     inputs = {
+        "question": question,
         "crewai_trigger_payload": trigger_payload,
-        "topic": "",
-        "current_year": ""
     }
-
     try:
-        result = LangchainCovidinsightProject().crew().kickoff(inputs=inputs)
-        return result
-    except Exception as e:
-        raise Exception(f"An error occurred while running the crew with trigger: {e}")
+        return LangchainCovidinsightProject().crew().kickoff(inputs=inputs)
+    except Exception as exc:
+        raise Exception(f"An error occurred while running the crew with trigger: {exc}") from exc

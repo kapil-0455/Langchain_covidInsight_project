@@ -1,17 +1,28 @@
-research_task:
+plan_question:
   description: >
-    Conduct a thorough research about {topic}
-    Make sure you find any interesting and relevant information given
-    the current year is {current_year}.
-  expected_output: >
-    A list with 10 bullet points of the most relevant information about {topic}
-  agent: researcher
+    Analyze this user question: "{question}"
 
-reporting_task:
-  description: >
-    Review the context you got and expand each topic into a full section for a report.
-    Make sure the report is detailed and contains any and all relevant information.
+    The first version supports infection rate for exactly one country.
+    Infection rate means cumulative reported cases / population * 100.
+    If the question is ambiguous or outside this scope, mark it unsupported
+    and provide one short clarification question.
   expected_output: >
-    A fully fledged report with the main topics, each with a full section of information.
-    Formatted as markdown without '```'
-  agent: reporting_analyst
+    A structured AnalysisPlan with the metric, country, and clarification fields.
+  agent: question_planner
+
+propose_sql:
+  description: >
+    Read the AnalysisPlan produced by the previous task.
+    The only available table is covid(country TEXT, date TEXT, cases INTEGER, population INTEGER).
+    If clarification is needed or the metric is unsupported, return sql=null,
+    an empty parameters list, and an empty expected_columns list.
+    Otherwise propose exactly this parameterized query:
+    SELECT country, date, cases, population FROM covid WHERE country = ? ORDER BY date DESC LIMIT 1
+    Put the country value in parameters; never interpolate it into SQL.
+    Do not add statements, joins, filters, or other clauses.
+  expected_output: >
+    A structured SQLProposal with the SQL string, bound parameters,
+    and expected result columns. Return null SQL if clarification is needed.
+  agent: sql_analyst
+  context:
+    - plan_question
