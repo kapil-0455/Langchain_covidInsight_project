@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2700" height="1900" viewBox="0 0 2700 1900" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="2800" height="1900" viewBox="0 0 2800 1900" role="img" aria-labelledby="title desc">
   <title id="title">CovidInsight: CrewAI agents with LangChain tools.</title>
-  <desc id="desc">Workflow diagram with cache lookup, CrewAI agent tasks, LangChain tools and memory, typed hand-offs, safe SQL, canonical metrics, data-quality handling, and verification.</desc>
+  <desc id="desc">A clean, non-overlapping workflow diagram showing cache lookup, SQL safety, data quality, optional visualization, canonical metrics, verification, and cache storage.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7f9fc"/><stop offset="1" stop-color="#eaf0f7"/></linearGradient>
     <linearGradient id="top" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#164e78"/><stop offset="1" stop-color="#197f89"/></linearGradient>
@@ -10,129 +10,138 @@
     <marker id="arrr" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#ba6130"/></marker>
     <style>
       .title{font:700 36px 'Segoe UI',Arial,sans-serif;fill:white}.subtitle{font:400 17px 'Segoe UI',Arial,sans-serif;fill:#dceaf3}
-      .lane{fill:#fff;stroke:#d8e1eb;stroke-width:1.5}.laneTitle{font:700 16px 'Segoe UI',Arial,sans-serif;letter-spacing:1.3px;fill:#245d73}
+      .legend{font:600 15px 'Segoe UI',Arial,sans-serif;fill:#eaf3f8}
+      .lane{fill:#fff;stroke:#d8e1eb;stroke-width:1.5}.laneTitle{font:700 16px 'Segoe UI',Arial,sans-serif;letter-spacing:1.2px;fill:#245d73}
       .box{fill:#fff;stroke:#aebfd0;stroke-width:2}.agent{fill:#eaf3ff;stroke:#719bc1;stroke-width:2}.fixed{fill:#e9f6f2;stroke:#5e9c8e;stroke-width:2}.data{fill:#f1efff;stroke:#9486c2;stroke-width:2}.warn{fill:#fff2e7;stroke:#d48b56;stroke-width:2}.metric{fill:#eef7f3;stroke:#559786;stroke-width:2.5}
       .label{font:700 19px 'Segoe UI',Arial,sans-serif;fill:#17314b}.detail{font:500 16px 'Segoe UI',Arial,sans-serif;fill:#50677e}.micro{font:500 14px 'Segoe UI',Arial,sans-serif;fill:#50677e}
       .line{fill:none;stroke:#58728b;stroke-width:3;marker-end:url(#arr)}.green{fill:none;stroke:#178271;stroke-width:3;marker-end:url(#arrg)}.red{fill:none;stroke:#ba6130;stroke-width:3;marker-end:url(#arrr)}
-      .edgeLabel{font:700 14px 'Segoe UI',Arial,sans-serif;fill:#516a82}.yesLabel{font:700 14px 'Segoe UI',Arial,sans-serif;fill:#178271}.noLabel{font:700 14px 'Segoe UI',Arial,sans-serif;fill:#ad592b}.legend{font:600 15px 'Segoe UI',Arial,sans-serif;fill:#eaf3f8}
+      .plain{fill:none;stroke:#58728b;stroke-width:3}.plainGreen{fill:none;stroke:#178271;stroke-width:3}
+      .edgeLabel{font:700 14px 'Segoe UI',Arial,sans-serif;fill:#516a82}.yesLabel{font:700 14px 'Segoe UI',Arial,sans-serif;fill:#178271}.noLabel{font:700 14px 'Segoe UI',Arial,sans-serif;fill:#ad592b}
     </style>
   </defs>
-  <rect width="2700" height="1900" rx="28" fill="url(#bg)"/>
-  <path d="M28 0H2672Q2700 0 2700 28V155H0V28Q0 0 28 0Z" fill="url(#top)"/>
+  <rect width="2800" height="1900" rx="28" fill="url(#bg)"/>
+  <path d="M28 0H2772Q2800 0 2800 28V155H0V28Q0 0 28 0Z" fill="url(#top)"/>
   <text x="65" y="63" class="title">CovidInsight: CrewAI agents with LangChain tools.</text>
   <text x="67" y="103" class="subtitle">Plain-English question → safe, reproducible Covid-data analysis</text>
-  <text x="1410" y="62" class="legend">CREWAI = agents · tasks · orchestration</text>
-  <text x="1410" y="98" class="legend">LANGCHAIN = tools · memory · structured output</text>
+  <text x="1420" y="62" class="legend">CREWAI = agents · tasks · orchestration</text>
+  <text x="1420" y="98" class="legend">LANGCHAIN = tools · memory · structured output</text>
 
-  <rect x="55" y="185" width="2590" height="285" rx="20" class="lane"/>
+  <rect x="55" y="185" width="2690" height="285" rx="20" class="lane"/>
   <text x="82" y="220" class="laneTitle">1 · QUESTION, CACHE LOOKUP, AND PLAN</text>
-  <rect x="55" y="495" width="2590" height="350" rx="20" class="lane"/>
+  <rect x="55" y="495" width="2690" height="355" rx="20" class="lane"/>
   <text x="82" y="530" class="laneTitle">2 · SQL GENERATION AND GUARDED EXECUTION (RIGHT TO LEFT)</text>
-  <rect x="55" y="870" width="2590" height="375" rx="20" class="lane"/>
-  <text x="700" y="905" class="laneTitle">3 · RESULT CLEANING AND OPTIONAL CHART</text>
-  <rect x="55" y="1270" width="2590" height="340" rx="20" class="lane"/>
-  <text x="82" y="1305" class="laneTitle">4 · EXPLAIN AND VERIFY</text>
-  <rect x="55" y="1635" width="2590" height="205" rx="20" class="lane"/>
-  <text x="1200" y="1670" class="laneTitle">5 · RETURN ANSWER AND STORE VERIFIED CACHE ENTRY</text>
+  <rect x="55" y="875" width="2690" height="430" rx="20" class="lane"/>
+  <text x="620" y="910" class="laneTitle">3 · QUERY RESULT, DATA-QUALITY RULES, AND OPTIONAL CHART</text>
+  <rect x="55" y="1330" width="2690" height="490" rx="20" class="lane"/>
+  <text x="82" y="1365" class="laneTitle">4 · WRITE, VERIFY, RETURN, AND REMEMBER</text>
 
-  <!-- Lane 1 main flow -->
-  <path d="M350 330H405" class="line"/><path d="M700 330H755" class="green"/><text x="710" y="310" class="yesLabel">Miss</text>
-  <path d="M1055 330H1090" class="line"/><path d="M1280 330H1340" class="green"/><text x="1290" y="310" class="yesLabel">Yes</text>
-  <g filter="url(#shadow)"><rect x="90" y="280" width="260" height="100" rx="16" class="box"/></g>
-  <text x="220" y="324" text-anchor="middle" class="label">User asks a question</text><text x="220" y="351" text-anchor="middle" class="detail">plain English</text>
-  <g filter="url(#shadow)"><rect x="405" y="280" width="295" height="100" rx="16" class="fixed"/></g>
-  <text x="552" y="321" text-anchor="middle" class="label">Cache lookup</text><text x="552" y="349" text-anchor="middle" class="detail">key: normalized question</text>
-  <g filter="url(#shadow)"><rect x="405" y="395" width="295" height="58" rx="13" class="data"/></g>
-  <text x="552" y="420" text-anchor="middle" class="detail">Hit → cached VerifiedAnswer</text><text x="552" y="441" text-anchor="middle" class="micro">return answer to user</text>
-  <path d="M552 380V395" class="green"/><path d="M552 453V460H220V380" class="green"/>
-  <g filter="url(#shadow)"><rect x="755" y="280" width="300" height="100" rx="16" class="agent"/></g>
-  <text x="905" y="324" text-anchor="middle" class="label">Question Planner</text><text x="905" y="351" text-anchor="middle" class="detail">CrewAI agent</text>
-  <polygon points="1185,270 1280,330 1185,390 1090,330" fill="#fff" stroke="#7d94aa" stroke-width="2"/>
-  <text x="1185" y="336" text-anchor="middle" class="label">Question clear?</text>
-  <g filter="url(#shadow)"><rect x="1340" y="280" width="300" height="100" rx="16" class="data"/></g>
-  <text x="1490" y="324" text-anchor="middle" class="label">AnalysisPlan</text><text x="1490" y="351" text-anchor="middle" class="detail">typed filters · metric · dates</text>
-  <path d="M1185 390V415" class="red"/><text x="1202" y="411" class="noLabel">No</text>
-  <g filter="url(#shadow)"><rect x="1080" y="415" width="300" height="45" rx="12" class="warn"/></g>
-  <text x="1230" y="444" text-anchor="middle" class="detail">Ask one clarifying question</text>
-  <path d="M1080 437H70V330H90" class="line"/><text x="82" y="426" class="edgeLabel">clarified question</text>
+  <!-- Question, cache, and plan -->
+  <path d="M340 330H400" class="line"/>
+  <path d="M700 330H770" class="green"/><text x="715" y="310" class="yesLabel">Miss</text>
+  <path d="M1070 330H1095" class="line"/>
+  <path d="M1285 330H1390" class="green"/><text x="1300" y="310" class="yesLabel">Yes</text>
+  <g filter="url(#shadow)"><rect x="90" y="280" width="250" height="100" rx="16" class="box"/></g>
+  <text x="215" y="323" text-anchor="middle" class="label">User asks a question</text><text x="215" y="350" text-anchor="middle" class="detail">plain English</text>
+  <g filter="url(#shadow)"><rect x="400" y="280" width="300" height="100" rx="16" class="fixed"/></g>
+  <text x="550" y="321" text-anchor="middle" class="label">Cache lookup</text><text x="550" y="349" text-anchor="middle" class="detail">key: normalized question</text>
+  <g filter="url(#shadow)"><rect x="400" y="395" width="300" height="55" rx="12" class="data"/></g>
+  <text x="550" y="419" text-anchor="middle" class="detail">Hit → cached VerifiedAnswer</text><text x="550" y="440" text-anchor="middle" class="micro">return answer to user</text>
+  <path d="M550 380V395" class="green"/><path d="M400 422H360V260H215V280" class="green"/>
+  <g filter="url(#shadow)"><rect x="770" y="280" width="300" height="100" rx="16" class="agent"/></g>
+  <text x="920" y="323" text-anchor="middle" class="label">Question Planner</text><text x="920" y="350" text-anchor="middle" class="detail">CrewAI agent</text>
+  <polygon points="1190,270 1285,330 1190,390 1095,330" fill="#fff" stroke="#7d94aa" stroke-width="2"/>
+  <text x="1190" y="336" text-anchor="middle" class="label">Question clear?</text>
+  <g filter="url(#shadow)"><rect x="1390" y="280" width="300" height="100" rx="16" class="data"/></g>
+  <text x="1540" y="323" text-anchor="middle" class="label">AnalysisPlan</text><text x="1540" y="350" text-anchor="middle" class="detail">typed metric · filters · dates</text>
+  <path d="M1190 390V405" class="red"/><text x="1208" y="402" class="noLabel">No</text>
+  <g filter="url(#shadow)"><rect x="1060" y="405" width="260" height="55" rx="12" class="warn"/></g>
+  <text x="1190" y="439" text-anchor="middle" class="detail">Ask one clarifying question</text>
+  <path d="M1190 460V465H70V330H90" class="line"/><text x="82" y="487" class="edgeLabel">clarified question</text>
 
-  <!-- Lane 2: the main SQL execution path runs right to left -->
-  <path d="M1490 380V610H1760" class="line"/>
-  <path d="M1760 650H1690" class="line"/><path d="M1330 650H1260" class="line"/><path d="M910 650H850" class="green"/><path d="M520 650H470" class="line"/>
-  <g filter="url(#shadow)"><rect x="1760" y="600" width="300" height="100" rx="16" class="agent"/></g>
-  <text x="1910" y="642" text-anchor="middle" class="label">SQL Analyst agent</text><text x="1910" y="669" text-anchor="middle" class="detail">CrewAI + canonical metrics</text>
-  <g filter="url(#shadow)"><rect x="1330" y="600" width="360" height="100" rx="16" class="data"/></g>
-  <text x="1510" y="642" text-anchor="middle" class="label">SQLQuery</text><text x="1510" y="669" text-anchor="middle" class="detail">SQL text + bound parameters</text>
-  <g filter="url(#shadow)"><rect x="910" y="580" width="350" height="140" rx="16" class="fixed"/></g>
-  <text x="1085" y="612" text-anchor="middle" class="label">Fixed SQL guard</text>
-  <text x="1085" y="638" text-anchor="middle" class="micro">parser / allow-list · one SELECT</text>
-  <text x="1085" y="660" text-anchor="middle" class="micro">no DDL/DML · bind parameters</text>
-  <text x="1085" y="682" text-anchor="middle" class="micro">row limit · statement timeout</text>
-  <path d="M1085 720V750" class="red"/><text x="1105" y="744" class="noLabel">Reject</text>
-  <g filter="url(#shadow)"><rect x="935" y="750" width="300" height="70" rx="14" class="warn"/></g>
-  <text x="1085" y="779" text-anchor="middle" class="label" style="font-size:17px">Explain why query</text><text x="1085" y="803" text-anchor="middle" class="detail">was blocked</text>
-  <g filter="url(#shadow)"><rect x="520" y="600" width="330" height="100" rx="16" class="box"/></g>
-  <text x="685" y="642" text-anchor="middle" class="label">ValidatedSQL</text><text x="685" y="669" text-anchor="middle" class="detail">query + bound values shown to user</text>
-  <g filter="url(#shadow)"><rect x="120" y="600" width="350" height="100" rx="16" class="box"/></g>
-  <text x="295" y="642" text-anchor="middle" class="label">Covid database</text><text x="295" y="669" text-anchor="middle" class="detail">read-only role · bounded execution</text>
+  <!-- SQL sequence; separate horizontal row keeps every hand-off aligned -->
+  <path d="M1540 380V560H1880V610" class="line"/>
+  <path d="M1730 660H1640" class="line"/><path d="M1340 660H1270" class="line"/>
+  <path d="M920 660H830" class="green"/><path d="M520 660H430" class="line"/>
+  <g filter="url(#shadow)"><rect x="1730" y="610" width="300" height="100" rx="16" class="agent"/></g>
+  <text x="1880" y="652" text-anchor="middle" class="label">SQL Analyst agent</text><text x="1880" y="679" text-anchor="middle" class="detail">CrewAI task</text>
+  <g filter="url(#shadow)"><rect x="1340" y="610" width="300" height="100" rx="16" class="data"/></g>
+  <text x="1490" y="652" text-anchor="middle" class="label">SQLQuery</text><text x="1490" y="679" text-anchor="middle" class="detail">SQL text + bound parameters</text>
+  <g filter="url(#shadow)"><rect x="920" y="585" width="350" height="150" rx="16" class="fixed"/></g>
+  <text x="1095" y="615" text-anchor="middle" class="label">Fixed SQL guard</text>
+  <text x="1095" y="641" text-anchor="middle" class="micro">SQL parser / allow-list · one SELECT</text>
+  <text x="1095" y="664" text-anchor="middle" class="micro">no DDL/DML · bind parameters</text>
+  <text x="1095" y="687" text-anchor="middle" class="micro">row limit · statement timeout</text>
+  <path d="M1095 735V770" class="red"/><text x="1112" y="760" class="noLabel">Reject</text>
+  <g filter="url(#shadow)"><rect x="945" y="770" width="300" height="60" rx="12" class="warn"/></g>
+  <text x="1095" y="807" text-anchor="middle" class="detail">Explain why query was blocked</text>
+  <g filter="url(#shadow)"><rect x="520" y="610" width="310" height="100" rx="16" class="box"/></g>
+  <text x="675" y="652" text-anchor="middle" class="label">ValidatedSQL</text><text x="675" y="679" text-anchor="middle" class="detail">query + params shown to user</text>
+  <g filter="url(#shadow)"><rect x="120" y="610" width="310" height="100" rx="16" class="box"/></g>
+  <text x="275" y="652" text-anchor="middle" class="label">Covid database</text><text x="275" y="679" text-anchor="middle" class="detail">read-only role</text>
 
-  <!-- Shared canonical definitions panel feeds both SQL and verification -->
-  <g filter="url(#shadow)"><rect x="2110" y="555" width="475" height="420" rx="18" class="metric"/></g>
-  <text x="2347" y="594" text-anchor="middle" class="label">Canonical Metric Definitions</text>
-  <text x="2150" y="638" class="detail">• Death percentage</text>
-  <text x="2150" y="680" class="detail">• Infection rate / population</text>
-  <text x="2150" y="722" class="detail">• Average deaths per day</text>
-  <text x="2150" y="764" class="detail">• Top 10 cases / population</text>
-  <text x="2150" y="824" class="micro">One versioned definition shared by</text>
-  <text x="2150" y="847" class="micro">SQL Analyst and Verifier.</text>
-  <path d="M2110 650H2060" class="green"/>
+  <!-- One definitions card is shared with SQL and verification -->
+  <g filter="url(#shadow)"><rect x="2110" y="555" width="500" height="475" rx="18" class="metric"/></g>
+  <text x="2360" y="595" text-anchor="middle" class="label">Canonical Metric Definitions</text>
+  <text x="2150" y="642" class="detail">• Death percentage</text>
+  <text x="2150" y="685" class="detail">• Infection rate / population</text>
+  <text x="2150" y="728" class="detail">• Average deaths per day</text>
+  <text x="2150" y="771" class="detail">• Top 10 cases / population</text>
+  <text x="2150" y="832" class="micro">One shared, versioned definition</text>
+  <text x="2150" y="855" class="micro">for SQL and final verification.</text>
+  <path d="M2110 660H2030" class="green"/>
 
-  <!-- Lane 3: results and explicit quality handling -->
-  <path d="M295 700V860H495V950" class="line"/><path d="M650 1000H710" class="line"/><path d="M1110 1000H1170" class="line"/><path d="M1510 1000H1580" class="line"/>
-  <g filter="url(#shadow)"><rect x="340" y="950" width="310" height="100" rx="16" class="data"/></g>
-  <text x="495" y="992" text-anchor="middle" class="label">QueryResult</text><text x="495" y="1019" text-anchor="middle" class="detail">rows · types · query ID · timing</text>
-  <g filter="url(#shadow)"><rect x="710" y="925" width="400" height="150" rx="16" class="agent"/></g>
-  <text x="910" y="958" text-anchor="middle" class="label">Pandas Analyst</text>
-  <text x="910" y="984" text-anchor="middle" class="micro">missing populations · World / continents</text>
-  <text x="910" y="1007" text-anchor="middle" class="micro">mixed with countries · duplicates</text>
-  <text x="910" y="1030" text-anchor="middle" class="micro">divide-by-zero</text>
-  <g filter="url(#shadow)"><rect x="1170" y="950" width="340" height="100" rx="16" class="data"/></g>
-  <text x="1340" y="992" text-anchor="middle" class="label">AnalysisResult</text><text x="1340" y="1019" text-anchor="middle" class="detail">data + assumptions + quality notes</text>
-  <polygon points="1680,940 1780,1000 1680,1060 1580,1000" fill="#fff" stroke="#7d94aa" stroke-width="2"/>
-  <text x="1680" y="1006" text-anchor="middle" class="label">Chart useful?</text>
-  <path d="M1780 1000H1900" class="green"/><text x="1820" y="980" class="yesLabel">Yes</text>
-  <g filter="url(#shadow)"><rect x="1900" y="960" width="300" height="80" rx="16" class="agent"/></g>
-  <text x="2050" y="994" text-anchor="middle" class="label">Visualization agent</text><text x="2050" y="1020" text-anchor="middle" class="detail">selects and justifies chart</text>
-  <path d="M2050 1040V1090" class="line"/>
-  <g filter="url(#shadow)"><rect x="1900" y="1090" width="300" height="80" rx="16" class="data"/></g>
-  <text x="2050" y="1124" text-anchor="middle" class="label">ChartSpec</text><text x="2050" y="1150" text-anchor="middle" class="detail">reproducible chart code</text>
+  <!-- Query result and cleaning -->
+  <path d="M275 710V850H350V970" class="line"/>
+  <path d="M520 1020H620" class="line"/><path d="M1070 1020H1190" class="line"/><path d="M1530 1020H1575" class="line"/>
+  <g filter="url(#shadow)"><rect x="180" y="970" width="340" height="100" rx="16" class="data"/></g>
+  <text x="350" y="1012" text-anchor="middle" class="label">QueryResult</text><text x="350" y="1039" text-anchor="middle" class="detail">rows · types · query ID · timing</text>
+  <g filter="url(#shadow)"><rect x="620" y="930" width="450" height="180" rx="16" class="agent"/></g>
+  <text x="845" y="963" text-anchor="middle" class="label">Pandas Analyst</text>
+  <text x="845" y="991" text-anchor="middle" class="micro">missing populations · World / continents</text>
+  <text x="845" y="1015" text-anchor="middle" class="micro">mixed with countries · duplicates</text>
+  <text x="845" y="1039" text-anchor="middle" class="micro">divide-by-zero · record assumptions</text>
+  <g filter="url(#shadow)"><rect x="1190" y="970" width="340" height="100" rx="16" class="data"/></g>
+  <text x="1360" y="1012" text-anchor="middle" class="label">AnalysisResult</text><text x="1360" y="1039" text-anchor="middle" class="detail">data · assumptions · quality notes</text>
+  <polygon points="1680,960 1785,1020 1680,1080 1575,1020" fill="#fff" stroke="#7d94aa" stroke-width="2"/>
+  <text x="1680" y="1026" text-anchor="middle" class="label">Chart useful?</text>
+  <path d="M1785 1020H1870V1150H1900" class="green"/><text x="1810" y="1000" class="yesLabel">Yes</text>
+  <g filter="url(#shadow)"><rect x="1900" y="1110" width="300" height="80" rx="16" class="agent"/></g>
+  <text x="2050" y="1144" text-anchor="middle" class="label">Visualization agent</text><text x="2050" y="1170" text-anchor="middle" class="detail">selects and explains chart</text>
+  <path d="M2050 1190V1220" class="line"/>
+  <g filter="url(#shadow)"><rect x="1900" y="1220" width="300" height="80" rx="16" class="data"/></g>
+  <text x="2050" y="1254" text-anchor="middle" class="label">ChartSpec</text><text x="2050" y="1280" text-anchor="middle" class="detail">reproducible plot code</text>
 
-  <!-- Lane 4: writer, typed draft, verifier and revision loop -->
-  <path d="M1340 1050V1385H1680" class="line" style="marker-end:none"/>
-  <path d="M1680 1060V1385" class="line" style="marker-end:none"/><path d="M1680 1385V1425" class="line"/><text x="1700" y="1210" class="edgeLabel">No chart</text>
-  <path d="M2050 1170V1475H1970" class="line"/>
-  <path d="M1670 1475H1590" class="line"/><path d="M1230 1475H1150" class="line"/><path d="M790 1475H710" class="green"/>
-  <g filter="url(#shadow)"><rect x="1670" y="1425" width="300" height="100" rx="16" class="agent"/></g>
-  <text x="1820" y="1467" text-anchor="middle" class="label">Insight Writer agent</text><text x="1820" y="1494" text-anchor="middle" class="detail">narrative with caveats</text>
-  <g filter="url(#shadow)"><rect x="1230" y="1425" width="360" height="100" rx="16" class="data"/></g>
-  <text x="1410" y="1467" text-anchor="middle" class="label">AnswerDraft</text><text x="1410" y="1494" text-anchor="middle" class="detail">findings + caveats</text>
-  <g filter="url(#shadow)"><rect x="790" y="1425" width="360" height="100" rx="16" class="fixed"/></g>
-  <text x="970" y="1467" text-anchor="middle" class="label">Verifier</text><text x="970" y="1494" text-anchor="middle" class="detail">recomputes canonical metrics</text>
-  <path d="M1150 1475H1180V1540H1080V1560" class="red"/><text x="1200" y="1555" class="noLabel">Mismatch / unsupported claim</text>
-  <g filter="url(#shadow)"><rect x="820" y="1560" width="300" height="60" rx="13" class="warn"/></g>
-  <text x="970" y="1586" text-anchor="middle" class="detail">Revise or report limitation</text>
-  <path d="M820 1590H740V1400H970V1425" class="line"/>
-  <text x="755" y="1390" class="edgeLabel">revise, then verify again</text>
-  <path d="M2585 900H2630V1830H760V1535H970V1525" class="green"/>
-  <text x="2070" y="1810" class="yesLabel">Shared definitions also go to Verifier</text>
+  <!-- Three analysis paths merge at a dedicated writer input, away from labels -->
+  <path d="M2050 1300V1360H1150" class="plain"/>
+  <path d="M1360 1070V1150H1120V1400H1150" class="plain"/>
+  <path d="M1680 1080V1490H1150" class="plain"/><text x="1695" y="1455" class="edgeLabel">No chart</text>
+  <path d="M1150 1360V1540" class="line"/>
 
-  <!-- Lane 5: verified response and cache write -->
-  <path d="M790 1475H700V1725H690" class="green"/>
-  <path d="M350 1725H300" class="line"/>
-  <g filter="url(#shadow)"><rect x="350" y="1680" width="340" height="90" rx="16" class="data"/></g>
-  <text x="520" y="1717" text-anchor="middle" class="label">VerifiedAnswer</text><text x="520" y="1744" text-anchor="middle" class="detail">answer + query + chart + caveats</text>
-  <g filter="url(#shadow)"><rect x="80" y="1680" width="270" height="90" rx="16" class="fixed"/></g>
-  <text x="215" y="1717" text-anchor="middle" class="label">Cache + memory write</text><text x="215" y="1744" text-anchor="middle" class="detail">normalized question key</text>
-  <path d="M80 1725H35V330H90" class="line"/>
-  <text x="20" y="1120" class="edgeLabel" transform="rotate(-90 20 1120)">next question or follow-up</text>
+  <!-- Answer writing, verification, and cache storage -->
+  <path d="M1300 1590H1340" class="line"/><path d="M1640 1590H1680" class="line"/>
+  <path d="M1980 1590H2020" class="green"/><path d="M2320 1590H2360" class="line"/>
+  <g filter="url(#shadow)"><rect x="1000" y="1540" width="300" height="100" rx="16" class="agent"/></g>
+  <text x="1150" y="1582" text-anchor="middle" class="label">Insight Writer</text><text x="1150" y="1609" text-anchor="middle" class="detail">narrative with caveats</text>
+  <g filter="url(#shadow)"><rect x="1340" y="1540" width="300" height="100" rx="16" class="data"/></g>
+  <text x="1490" y="1582" text-anchor="middle" class="label">AnswerDraft</text><text x="1490" y="1609" text-anchor="middle" class="detail">findings + caveats</text>
+  <g filter="url(#shadow)"><rect x="1680" y="1540" width="300" height="100" rx="16" class="fixed"/></g>
+  <text x="1830" y="1582" text-anchor="middle" class="label">Verifier</text><text x="1830" y="1609" text-anchor="middle" class="detail">recomputes shared metrics</text>
+  <g filter="url(#shadow)"><rect x="2020" y="1540" width="300" height="100" rx="16" class="data"/></g>
+  <text x="2170" y="1582" text-anchor="middle" class="label">VerifiedAnswer</text><text x="2170" y="1609" text-anchor="middle" class="detail">answer · query · chart · caveats</text>
+  <g filter="url(#shadow)"><rect x="2360" y="1540" width="300" height="100" rx="16" class="box"/></g>
+  <text x="2510" y="1582" text-anchor="middle" class="label">Return answer</text><text x="2510" y="1609" text-anchor="middle" class="detail">to the user</text>
+  <!-- Shared definitions input to the verifier uses its own clear outer route -->
+  <path d="M2610 930H2690V1440H1830V1540" class="green"/>
+  <text x="2180" y="1428" class="yesLabel">Shared definitions → verifier</text>
+  <!-- Verifier correction loop uses two separated arrows -->
+  <path d="M1805 1640V1700" class="red"/><text x="1640" y="1685" class="noLabel">Mismatch</text>
+  <path d="M1855 1700V1640" class="green"/><text x="1880" y="1685" class="yesLabel">Recheck</text>
+  <g filter="url(#shadow)"><rect x="1680" y="1700" width="300" height="70" rx="14" class="warn"/></g>
+  <text x="1830" y="1743" text-anchor="middle" class="detail">Revise or report limitation</text>
+  <!-- Cache write is a branch from the verified answer; the answer returns separately -->
+  <path d="M2170 1640V1700" class="line"/>
+  <g filter="url(#shadow)"><rect x="2020" y="1700" width="300" height="70" rx="14" class="fixed"/></g>
+  <text x="2170" y="1728" text-anchor="middle" class="detail">Cache + LangChain memory</text><text x="2170" y="1751" text-anchor="middle" class="micro">normalized-question key</text>
+  <!-- Next user turn returns via the outer rail, clear of all boxes -->
+  <path d="M2510 1540V1500H2770V250H215V280" class="line"/>
 </svg>
