@@ -1,0 +1,25 @@
+[project]
+name = "langchain_covidinsight_project"
+version = "0.1.0"
+description = "langchain_covidinsight_project using crewAI"
+authors = [{ name = "Your Name", email = "you@example.com" }]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "crewai[tools,litellm]>=1.15.50,<2.0.0"
+]
+
+[project.scripts]
+langchain_covidinsight_project = "langchain_covidinsight_project.main:run"
+run_crew = "langchain_covidinsight_project.main:run"
+train = "langchain_covidinsight_project.main:train"
+replay = "langchain_covidinsight_project.main:replay"
+test = "langchain_covidinsight_project.main:test"
+run_with_trigger = "langchain_covidinsight_project.main:run_with_trigger"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.crewai]
+type = "crew"
+project_id = "98a88f67-bd78-4b24-99c2-ff85c3bd5adf"
