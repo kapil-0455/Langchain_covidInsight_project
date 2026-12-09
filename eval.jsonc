@@ -1,0 +1,56 @@
+// CovidInsight reporting-crew evaluation contract.
+// The planning crew is traced separately because deterministic SQL/data gates
+// must run between planning and the four downstream specialist agents.
+{
+  "schema": "crewai.eval/v1",
+  "dataset": [
+    {
+      "id": "specialist-review",
+      "inputs": {
+        "question": "How did average deaths per day vary by continent?"
+      },
+      "expected_output": "A typed VerificationReview with passed=true for the supplied synthetic analysis and canonical answer.",
+      "criteria": [
+        "The final Verifier output confirms the deterministic metric and answer review passed with no issues."
+      ],
+      "task_criteria": {
+        "review_analysis": [
+          "Returns valid PandasReview JSON with the correct metric, source row count, analysis row count, no unhandled issues, and explains that grouped endpoint rows become one row per continent."
+        ],
+        "select_visualization": [
+          "Returns valid VisualizationReview JSON accepting the supplied bar chart with x_field=continent and y_field=value."
+        ],
+        "write_insight": [
+          "Returns valid AnswerDraft JSON preserving the canonical answer, metric, value, query ID, and synthetic-data caveat; one duplicate final period is formatting-only."
+        ],
+        "review_answer": [
+          "Returns valid VerificationReview JSON with passed=true, metric_id=average_deaths_per_day, and no issues."
+        ]
+      },
+      "agent_criteria": {
+        "CovidInsight Pandas Analyst": [
+          "Checks the supplied deterministic result and quality metadata without inventing data."
+        ],
+        "CovidInsight Visualisation Agent": [
+          "Uses only the supplied chart type and fields."
+        ],
+        "CovidInsight Insight Writer": [
+          "Preserves the canonical answer and caveats; one duplicate final period is formatting-only and normalized by application code."
+        ],
+        "CovidInsight Independent Verifier": [
+          "Recognizes the required synthetic-data caveat in the canonical AnswerDraft and passes matching values."
+        ]
+      },
+      "assertions": {
+        "contains": [
+          "average_deaths_per_day",
+          "\"passed\": true"
+        ],
+        "not_contains": [
+          "\"passed\": false"
+        ],
+        "min_length": 60
+      }
+    }
+  ]
+}

@@ -1,28 +1,139 @@
 plan_question:
   description: >
-    Analyze this user question: "{question}"
-
-    The first version supports infection rate for exactly one country.
-    Infection rate means cumulative reported cases / population * 100.
-    If the question is ambiguous or outside this scope, mark it unsupported
-    and provide one short clarification question.
+    Question: "{question}"
+    Conversation context for follow-ups (current question wins): {conversation_context}
+    Available dates: {fixture_start_date} to {fixture_end_date}.
+    Fixture countries: {fixture_countries}. Continents: {fixture_continents}.
+    Metric definitions, version {metric_definition_version}: {metric_definitions}.
+    Select one metric: death_percentage, infection_rate, average_deaths_per_day,
+    top_10_cases_per_population, or unsupported. Return only the AnalysisPlan
+    in this schema: {analysis_plan_format}. Average deaths/day may group
+    by continent with grouping=["continent"] and country=null. Top 10 needs no
+    country. A follow-up such as "now show only Asia" inherits the prior metric
+    and sets filters.continent. Ask one clarification for missing required country,
+    unsupported real-world data, contradictory dates, or unclear metric. An
+    undated query uses fixture_end_date as end_date. Average deaths/day also
+    uses fixture_start_date as start_date when the user gives no start date.
+    Return these defaults as ISO dates in AnalysisPlan; never leave a required
+    query date null. Mark chart intent only when
+    requested or useful. Never imply the fixture is real Covid data.
   expected_output: >
-    A structured AnalysisPlan with the metric, country, and clarification fields.
+    AnalysisPlan JSON with one supported metric or one clarification.
   agent: question_planner
 
 propose_sql:
   description: >
-    Read the AnalysisPlan produced by the previous task.
-    The only available table is covid(country TEXT, date TEXT, cases INTEGER, population INTEGER).
-    If clarification is needed or the metric is unsupported, return sql=null,
-    an empty parameters list, and an empty expected_columns list.
-    Otherwise propose exactly this parameterized query:
-    SELECT country, date, cases, population FROM covid WHERE country = ? ORDER BY date DESC LIMIT 1
-    Put the country value in parameters; never interpolate it into SQL.
-    Do not add statements, joins, filters, or other clauses.
+    Use the previous AnalysisPlan and the shared canonical metric definitions,
+    version {metric_definition_version}: {metric_definitions}. Schema: covid(country TEXT,
+    date TEXT, cases INTEGER, deaths INTEGER, population INTEGER, continent TEXT).
+    Return columns [country,date,cases,deaths,population,continent].
+    Propose exactly one application allow-listed query below; do not alter it,
+    add statements, or interpolate values. Keep values separately bound.
+
+    For infection_rate and death_percentage:
+    SELECT country, date, cases, deaths, population, continent FROM covid WHERE lower(country) = lower(:country) AND date <= :end_date ORDER BY date DESC, rowid ASC LIMIT 500
+    Parameters: country from AnalysisPlan.country and end_date from
+    AnalysisPlan.end_date; if that date is absent, bind fixture_end_date
+    ({fixture_end_date}), never null.
+
+    For average_deaths_per_day by country:
+    SELECT country, date, cases, deaths, population, continent FROM covid WHERE lower(country) = lower(:country) AND date >= :start_date AND date <= :end_date ORDER BY date ASC, rowid ASC LIMIT 500
+    Parameters: country from AnalysisPlan.country, start_date from
+    AnalysisPlan.start_date (or fixture_start_date {fixture_start_date}) and
+    end_date from AnalysisPlan.end_date (or fixture_end_date {fixture_end_date});
+    never bind null dates.
+
+    For average_deaths_per_day with grouping=["continent"]:
+    WITH bounds AS (SELECT country, MIN(date) AS first_date, MAX(date) AS last_date FROM covid WHERE country IN ('Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America') AND date >= :start_date AND date <= :end_date AND (:continent IS NULL OR lower(country) = lower(:continent)) GROUP BY country) SELECT c.country, c.date, c.cases, c.deaths, c.population, c.continent FROM covid c JOIN bounds b ON c.country = b.country AND c.date IN (b.first_date, b.last_date) ORDER BY c.country ASC, c.date ASC LIMIT 500
+    Parameters: start_date, end_date and continent=null unless filtered.
+    Dates must come from AnalysisPlan, falling back to fixture_start_date
+    {fixture_start_date} / fixture_end_date {fixture_end_date}; never bind null dates.
+
+    For top_10_cases_per_population:
+    WITH latest AS (SELECT country, MAX(date) AS date FROM covid WHERE date <= :end_date AND (:continent IS NULL OR lower(continent) = lower(:continent)) GROUP BY country) SELECT c.country, c.date, c.cases, c.deaths, c.population, c.continent FROM covid c JOIN latest ON c.country = latest.country AND c.date = latest.date ORDER BY c.country ASC, c.rowid ASC LIMIT 500
+    Parameters: end_date and continent=null unless filtered. Use
+    AnalysisPlan.end_date or fixture_end_date {fixture_end_date}; never bind
+    a null end_date.
+
+    If clarification/unsupported, return null SQL, metric_id=unsupported, and
+    empty parameters/columns. Return only SQLQuery in this schema: {sql_query_format}.
+    Application code alone validates and executes SQL.
   expected_output: >
-    A structured SQLProposal with the SQL string, bound parameters,
-    and expected result columns. Return null SQL if clarification is needed.
+    SQLQuery JSON with the exact approved query and separate bound parameters.
   agent: sql_analyst
   context:
     - plan_question
+
+review_analysis:
+  description: >
+    Act as the Pandas Analyst. The application has already run the deterministic
+    Pandas calculation. Review this QueryResult summary: {query_result_summary}
+    and this AnalysisResult summary: {analysis_summary}. Check that metric IDs
+    agree, copy source_row_count exactly from QueryResult and analysis_row_count
+    exactly from AnalysisResult. Do not claim an independent cross-check beyond
+    the supplied summaries. These counts may differ because grouping changes row
+    counts; that alone is not an issue. Check that quality rules cover missing
+    populations, aggregate rows, duplicates, and divide-by-zero where relevant.
+    For continent-grouped averages, explicitly report in checks that two source
+    endpoint rows per continent become one AnalysisResult row per continent.
+    This is expected aggregation, not an issue.
+    Do not recalculate, alter, or invent data. Return only PandasReview in this
+    format: {pandas_review_format}. Copy source_row_count and analysis_row_count
+    from their separate fields; list only actual mismatches or unhandled issues.
+  expected_output: >
+    A typed PandasReview of the deterministic Pandas result and quality checks.
+  agent: pandas_analyst
+
+select_visualization:
+  description: >
+    Act as the Visualisation Agent. Review this AnalysisResult summary
+    {analysis_summary} and the application-owned ChartSpec summary (or null):
+    {chart_spec_summary}. If it is null,
+    return render_chart=false and chart_type=none. Otherwise use only the chart
+    type and x/y fields already present in ChartSpec. Do not create or change
+    rows, metrics, or code. Return only VisualizationReview in this format:
+    {visualization_review_format}.
+  expected_output: >
+    A typed VisualizationReview that accepts or declines the supplied safe chart.
+  agent: visualization_agent
+  context:
+    - review_analysis
+
+write_insight:
+  description: >
+    Act as the Insight Writer. Produce an AnswerDraft from the deterministic
+    AnswerDraft {canonical_answer_draft} and this exact approved answer text:
+    {canonical_answer}. Copy the answer
+    text exactly; if the model appends one duplicate final period, the
+    application will normalize it. Do not change any words, dates, or values.
+    Copy metric_id, value, query_id,
+    and caveats from canonical_answer_draft exactly. Do not add claims. Return
+    only AnswerDraft in this format: {answer_draft_format}.
+  expected_output: >
+    A typed AnswerDraft that preserves the exact deterministic answer and caveats.
+  agent: insight_writer
+  context:
+    - review_analysis
+    - select_visualization
+
+review_answer:
+  description: >
+    Act as the independent Verifier. Check AnalysisResult summary {analysis_summary},
+    the Pandas Analyst review from the prior task, and the Insight Writer's
+    AnswerDraft from the prior task. Compare caveats with the canonical AnswerDraft
+    {canonical_answer_draft}, not only AnalysisResult assumptions: the synthetic-data
+    provenance caveat is mandatory and belongs to the AnswerDraft. Expected
+    caveats: {canonical_answer_draft}. Expected exact answer: {canonical_answer}.
+    The Writer's raw output may have one duplicate final period; application
+    code normalizes that exact punctuation-only difference. Treat it as matching
+    if every other character, value, metric, query ID, and caveat matches.
+    Confirm the synthetic-data caveat is present in AnswerDraft.caveats.
+    If any item differs, set passed=false and list each issue. Return only
+    VerificationReview in this format: {verification_review_format}.
+  expected_output: >
+    A typed VerificationReview with a pass/fail decision and explicit issues.
+  agent: verifier
+  context:
+    - review_analysis
+    - select_visualization
+    - write_insight

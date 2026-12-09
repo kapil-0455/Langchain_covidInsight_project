@@ -1,131 +1,84 @@
 # CovidInsight: CrewAI agents with LangChain tools.
 
-## Project goal
+## Goal
 
-Turn a public-health question in plain English into a reproducible Covid-data analysis: a guarded SQL query, cleaned results, a chart when useful, and a concise explanation with caveats.
+Convert a plain English public health question into a safely validated, reproducible Covid data analysis, with an optional chart and a verified answer. The current source is a deterministic synthetic fixture made from fictional countries; no result is a real Covid statistic.
 
-![CovidInsight workflow diagram](CovidInsight_CrewAI_Workflow.svg)
+## Reference workflow
+
+![CovidInsight CrewAI workflow](docs/CovidInsight_CrewAI_Workflow.svg)
+
+The checked-in diagram is the workflow source of truth. The steps below describe the same path in code terms.
+
+1. **Question and cache:** normalize the question and look up a previously verified answer. A hit returns it immediately. A miss continues to planning. The key is the normalized question; context-dependent follow-ups combine it with the prior root question before normalization. Dataset content hash, metric-definition version, and workflow version invalidate stale entries.
+2. **Plan and SQL proposal:** the CrewAI Question Planner produces `AnalysisPlan`; the CrewAI SQL Analyst produces `SQLQuery` with bound parameters. LangChain gives both agents canonical metric and fixture metadata tools. Conversation context is LangChain message memory and only helps interpret follow-ups.
+3. **Guard and query:** fixed code checks the exact SQL allow-list and parameter set. It rejects anything outside the approved single-query shapes. The approved SQL and bound parameters are shown before execution. The SQLite fixture is put into query-only mode; execution has a 500-row cap and a two-second progress timeout.
+4. **Analyze and answer:** deterministic Pandas code removes World/continent aggregates for country-level results, deduplicates country/date rows, records missing/non-positive populations and invalid counts, and prevents division by zero. The CrewAI Pandas Analyst reviews that typed result and its quality handling. A deterministic `ChartSpec` is reviewed by the CrewAI Visualisation Agent and rendered only by fixed Matplotlib/Seaborn code. The CrewAI Insight Writer produces `AnswerDraft`; the CrewAI Verifier reviews it. Finally, application code independently recomputes the metric and returns `VerifiedAnswer` only when values and caveats agree. Only verified results are cached.
 
 ## Framework choice
 
-- **CrewAI:** agents, tasks, and orchestration for the planner, SQL analyst, Pandas analyst, visualization agent, insight writer, and verifier.
-- **LangChain:** tools, conversation memory, and structured output used by the CrewAI workflow.
+- **CrewAI:** six agents and six tasks: Question Planner, SQL Analyst, Pandas Analyst, Visualisation Agent, Insight Writer, and Verifier. A planning crew runs before the data gate; a specialist crew runs after deterministic analysis.
+- **LangChain:** read-only catalog/metric tools called by the application before planning, conversation memory, and Pydantic parsers for the CrewAI task results.
+- **Fixed application code:** SQL safety and execution, canonical Pandas cleaning and aggregation, chart construction/rendering, canonical answer fallback, final independent verification, and cache policy.
 
-CrewAI owns the multi-agent workflow; LangChain supplies the tool and structured-data integrations the agents call.
+**Choice:** implement all six roles as CrewAI agents to match the PDF workflow, and use LangChain for metadata tools, memory, and typed output. The app calls LangChain tools and passes their shared results to CrewAI; LangChain parses each typed task output. Data-changing and safety-critical actions remain deterministic application code.
 
-## End-to-end workflow
+**Reasons:** (1) all six named PDF roles are visible as actual CrewAI agents/tasks; (2) role-specific typed hand-offs make each stage reviewable; (3) deterministic SQL, arithmetic, chart rendering, and final verification keep model output outside the trusted data boundary.
 
-```mermaid
-flowchart TD
-    U[User asks a question] --> CACHE[Cache lookup<br/>key: normalized question]
-    CACHE -->|Hit| CACHED[Cached VerifiedAnswer]
-    CACHED --> U
-    CACHE -->|Miss| P[Question Planner agent]
-    P --> C{Question clear?}
-    C -->|No| Q[Ask one clarifying question]
-    Q --> U
-    C -->|Yes| PLAN[AnalysisPlan]
+**Trade-off:** the four downstream specialist agents add provider calls, latency, and cost. If their review output is invalid, the application retains deterministic chart/answer artifacts. The offline path avoids all provider calls. No agent executes SQL or is trusted to certify its own answer.
 
-    METRICS[Canonical Metric Definitions<br/>death % · infection rate / population<br/>average deaths / day · top 10 cases / population]
-    PLAN --> SQL[SQL Analyst agent]
-    METRICS --> SQL
-    SQL --> SQLQ[SQLQuery<br/>SQL text + bound parameters]
-    SQLQ --> GUARD[Fixed SQL Guard<br/>parser / allow-list · one SELECT<br/>no DDL or DML · verify bound parameters<br/>row limit · statement timeout]
-    GUARD -->|Reject| REFUSE[Explain why query was blocked]
-    GUARD -->|Accept| DISPLAY[Show query and bound parameters to user]
-    DISPLAY --> DB[(Covid database<br/>read-only role)]
-    DB --> QR[QueryResult<br/>rows · types · query ID · timing]
-    QR --> PA[Pandas Analyst agent<br/>clean and aggregate]
-    PA --> QUALITY[Data-quality rules<br/>missing populations · World / continents mixed with countries<br/>duplicates · divide-by-zero]
-    QUALITY --> AR[AnalysisResult<br/>values + assumptions + quality notes]
+## Typed hand-offs
 
-    AR --> VIZ{Chart useful?}
-    VIZ -->|Yes| VA[Visualization agent]
-    VA --> CS[ChartSpec<br/>chart type · rationale · reproducible code]
-    CS --> WRITER[Insight Writer agent]
-    VIZ -->|No| WRITER
-    AR --> WRITER
-    WRITER --> AD[AnswerDraft<br/>findings + caveats]
-    AD --> VERIFY[Verifier agent + deterministic checks]
-    METRICS --> VERIFY
-    VERIFY -->|Mismatch / unsupported claim| REVISE[Revise or report limitation]
-    REVISE --> VERIFY
-    VERIFY -->|Verified| FINAL[VerifiedAnswer<br/>answer + query + chart/code + caveats]
-    FINAL --> STORE[Store verified answer in cache<br/>key: normalized question]
-    STORE --> U
+| Step | Contract | Producer → consumer |
+|---|---|---|
+| Question | `UserQuestion` (plain text + conversation context) | UI → planner |
+| Plan | `AnalysisPlan` | Question Planner → SQL Analyst and application |
+| Proposal | `SQLQuery` (SQL text and bound parameters kept separate) | SQL Analyst → SQL guard |
+| Gate | `ValidatedSQL` or rejection reason | Fixed SQL guard → repository |
+| Read | `QueryResult` (rows, columns, query ID, timing, source) | Read-only repository → Pandas analysis and Pandas Analyst |
+| Analyze | `AnalysisResult` (rows, assumptions, quality notes/counts) | Deterministic Pandas → Pandas Analyst, Visualization Agent, Insight Writer, Verifier |
+| Analyst review | `PandasReview` (metric, row counts, checks, issues) | Pandas Analyst → application gate |
+| Optional chart | `ChartSpec` (type, fields, rationale, rows, reproducible code) | Application → Visualisation Agent → application renderer |
+| Chart review | `VisualizationReview` (render choice, chart type and fields) | Visualisation Agent → application chart gate |
+| Draft | `AnswerDraft` | Insight Writer → Verifier and deterministic verifier |
+| Agent review | `VerificationReview` (pass/fail, metric, checked value, issues) | Verifier → deterministic verifier |
+| Final | `VerifiedAnswer` | Deterministic verifier → user and cache |
+
+## Canonical metrics
+
+`src/langchain_covidinsight_project/metric_definitions.py` is the single versioned formula source given to the SQL agent and used by calculations and the Verifier.
+
+| Metric | Definition |
+|---|---|
+| Death percentage | cumulative deaths / cumulative cases × 100 |
+| Infection rate per population | cumulative cases / population × 100 |
+| Average deaths per day | (end cumulative deaths − start cumulative deaths) / elapsed calendar days; one country or by continent |
+| Top 10 by cases per population | country-level cases / population × 100, descending; optional continent filter |
+
+A zero denominator, missing/non-positive population, negative counts, or too few dated snapshots makes the affected metric unavailable; the system does not substitute zero.
+
+## SQL and data-quality controls
+
+- Exact normalized allow-listed statements are the SQL parser/allow-list check. The agent's proposal is never sent directly to SQLite.
+- Values use named bound parameters; DDL/DML, altered statements, extra filters, and mismatched parameters are rejected.
+- The fixture connection enables SQLite `query_only`; the 500-row cap and two-second statement timeout bound work. A future PostgreSQL adapter must use a database read-only role too.
+- `QueryResult` records the executed SQL's result columns, rows, query ID, duration, and truncation status; the UI exposes the validated query and parameters.
+- Country analysis removes `World` and continent aggregate rows. Continent-level average-death analysis deliberately keeps only continent aggregate rows. Duplicate country/date rows are deterministically resolved to the last source row.
+- Missing populations, zero/negative populations, invalid counts, duplicate rows, aggregate rows, and divide-by-zero are surfaced in `AnalysisResult`.
+
+## Fixture assumptions and limits
+
+- Fourteen fictional countries are assigned to six continent labels. Weekly cumulative snapshots span 2020-01-01 through 2022-12-28.
+- The fixture intentionally contains World and continent aggregates, duplicate keys, a missing population, and a zero population.
+- An omitted average-deaths date range uses the full fixture window. A country-level average requires at least two snapshots. A continent-grouped average uses each continent's first and last available snapshots in the selected period.
+- The synthetic demo is an offline development fixture. A real Covid-Data-Global source, provenance, schema mapping, refresh process, access control, multi-user cache scoping, and privacy policy are still future production work.
+
+## Run
+
+```powershell
+uv sync
+uv run python scripts/generate_synthetic_data.py
+uv run streamlit run src/langchain_covidinsight_project/streamlit_app.py
 ```
 
-### Flow notes
-
-- Check the cache immediately after each user question. A hit returns the previously verified answer; a miss continues to planning. Cache entries use the normalized question and retain the answer's query and assumptions so a reused answer remains explainable.
-- Conversation memory supplies context to the planner for follow-ups such as “now show only Asia.” Memory does not bypass planning or SQL validation.
-- The SQL guard is fixed application code, not an LLM decision. It parses or allow-lists the statement, permits one read-only `SELECT`, rejects DDL/DML, verifies separate bound parameters, enforces a row limit and statement timeout, and uses a database read-only role. Show the query and bound parameters to the user.
-- Charts are optional. When a chart is not useful, the `AnalysisResult` goes straight to the Insight Writer.
-
-## Typed agent hand-offs
-
-| Stage | Owner | Receives | Produces |
-| --- | --- | --- | --- |
-| Cache lookup | Fixed cache tool | Normalized question | Cache hit with `VerifiedAnswer`, or miss |
-| Plan | Question Planner | `UserQuestion` and relevant conversation memory | `AnalysisPlan`: metric, grouping, filters, date range, comparison, chart intent, ambiguities |
-| Query | SQL Analyst | `AnalysisPlan`, schema, canonical metric definitions | `SQLQuery`: SQL text, separately bound parameter values, metric ID, expected columns |
-| Gate | Fixed SQL guard | `SQLQuery` | `ValidatedSQL` or rejection reason; query and bound parameters prepared for display |
-| Fetch | Read-only database tool | `ValidatedSQL` | `QueryResult`: rows, column types, query ID, elapsed time, truncation status |
-| Analyze | Pandas Analyst | `QueryResult` and `AnalysisPlan` | `AnalysisResult`: cleaned/aggregated data, assumptions, quality counts, headline metrics |
-| Visualize | Visualization agent | `AnalysisResult` and `AnalysisPlan` | `ChartSpec`: chart type, rationale, labels, plotting code, artifact reference |
-| Explain | Insight Writer | `AnalysisResult`, optional `ChartSpec` | `AnswerDraft`: findings, caveats, and references to query/chart |
-| Verify | Verifier | `AnswerDraft`, `AnalysisResult`, `ValidatedSQL`, canonical metric definitions | `VerifiedAnswer` or specific corrections/limitations |
-| Cache write | Fixed cache tool | Normalized question and `VerifiedAnswer` | Cache entry for a future normalized-question lookup |
-
-## Canonical metric definitions
-
-Keep one versioned definitions component and pass it to both the SQL Analyst and Verifier. SQL and verification must use the same numerator, denominator, date range, and aggregation level.
-
-| Metric | Definition to finalize against the dataset schema |
-| --- | --- |
-| Death percentage | Deaths divided by cases, multiplied by 100 |
-| Infection rate relative to population | Cases divided by population, multiplied by 100 |
-| Average deaths per day | Change in cumulative deaths divided by elapsed days for the selected period |
-| Top 10 by cases per population | Countries ranked by cases divided by population; exclude aggregate rows |
-
-## Data-quality rules
-
-- **Missing or non-positive population:** do not calculate a population rate; mark it unavailable and report the exclusion.
-- **Aggregate rows mixed with countries:** identify rows such as `World` and continents, and keep them out of country-level rankings and comparisons.
-- **Duplicates:** detect using the dataset's agreed natural key, then apply a documented deterministic de-duplication rule.
-- **Divide-by-zero:** return an unavailable metric rather than infinity or a fabricated zero.
-- Record affected row counts and each cleaning decision in `AnalysisResult`. Charts must be reproducible from the displayed query and plotting code, and label units, time window, and aggregation level.
-
-## Fixed code, model, and human decisions
-
-- **Model-led:** interpret the question, ask for clarification, propose an `AnalysisPlan`, draft a `SQLQuery`, choose a chart, and explain findings.
-- **Fixed code:** perform normalized cache lookup/write, validate SQL and bind parameters, enforce database permissions/limits/timeouts, execute queries, apply data-quality rules and canonical calculations, and recompute verification numbers.
-- **Human decision:** approve metric definitions and ambiguous business meaning during design; clarify a question when a required filter or comparison cannot be inferred.
-- Plotting code runs in a constrained plotting path; it receives analyzed data and cannot access the database or general filesystem.
-
-## Assumptions and trade-offs
-
-- **Choice:** CrewAI orchestrates agents and tasks; LangChain supplies tools, memory, and structured output.
-- **Reason 1:** the project has distinct specialist roles and explicit hand-offs, which map cleanly to CrewAI agents and tasks.
-- **Reason 2:** SQL, database, plotting, and cache integrations can be exposed as reusable tools through LangChain.
-- **Reason 3:** conversation memory and typed structured outputs support follow-ups and reliable hand-offs between the agents.
-- **Trade-off:** using two frameworks adds integration code, dependencies, and version-compatibility work. Keep the boundary narrow: CrewAI invokes LangChain-backed tools and structured contracts; do not run two competing orchestration layers.
-- **Cache assumption:** only verified answers are cached, keyed by normalized question. If data freshness or permissions vary by user, include those dimensions in the cache key before enabling shared cache reuse.
-- **Metric assumption:** definitions above are provisional until checked against the actual Covid dataset columns and reporting conventions.
-- **Performance target:** aim for answers under 30 seconds; use bounded queries and cache hits, and measure latency per stage.
-
-## Build order from the PDF's nine-step lifecycle
-
-1. **Restate:** agree on user, input, output, and what counts as done.
-2. **Constraints and risks:** record data access, latency, SQL abuse, data-quality, cache freshness, and model-error risks.
-3. **Flow:** use the diagram above; identify model steps, fixed-code gates, cache behavior, and human clarification.
-4. **Contracts:** settle the typed hand-offs above, then refine their Pydantic schemas and tool signatures.
-5. **Smallest slice:** implement one end-to-end question (recommended: country infection rate relative to population) against a small known dataset; write its expected answer first.
-6. **Build and evaluate:** run that slice and compare actual output with the prediction.
-7. **Failure handling:** exercise unsafe SQL, timeout, cache miss/hit, empty results, missing population, aggregate rows, duplicate rows, divide-by-zero, and verifier mismatch.
-8. **Evaluate:** create a golden question set and measure SQL correctness, metric correctness, routing/clarification, cache behavior, and latency separately.
-9. **Trade-offs:** document assumptions, limits, what changes at 100x volume, and the next improvements.
-
-## Definition of done for the first slice
-
-For one golden question, the system returns a validated parameterized `SELECT`, shows the query and bound parameters, produces a bounded `QueryResult`, correctly recomputes the infection-rate figure using the shared definition, and explains the population/date assumptions. The shown query and result must reproduce the answer. An unsafe query must stop before database execution. A repeat normalized question must return only a previously verified cache entry.
+Without an LLM provider credential the app runs the deterministic local planner and code-owned analysis path. Add `MODEL` and its matching API key in `.env` to enable all six CrewAI agents. Do not commit `.env`.

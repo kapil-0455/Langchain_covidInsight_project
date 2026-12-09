@@ -2,3 +2,8 @@
 __pycache__/
 .DS_Store
 .crewai/
+
+.venv/
+.covidinsight_cache.sqlite3
+.streamlit/secrets.toml
+*.py[cod]
